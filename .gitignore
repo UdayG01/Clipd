@@ -1,0 +1,16 @@
+.venv/
+/.uv-cache/
+/work/
+/recordings/
+/exports/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+.deps/
+.superpowers/
+
+# Local planning and agent notes
+/docs/
+/.agents/
+/AGENTS.md
+/prompts/
