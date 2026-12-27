@@ -1,0 +1,1 @@
+{"duration_seconds":100,"frames":[{"id":"F1","time_seconds":4.0},{"id":"F2","time_seconds":12.0},{"id":"F3","time_seconds":24.0},{"id":"F4","time_seconds":70.0},{"id":"F5","time_seconds":96.0},{"id":"BAD","time_seconds":"NaN"},{"id":"OUT","time_seconds":101.0}]}

@@ -2,7 +2,9 @@ import argparse
 from pathlib import Path
 import sys
 
+from autoclip.clips import import_analysis
 from autoclip.media import prepare_frames
+from autoclip.render import render_review
 
 
 def main():
@@ -11,13 +13,29 @@ def main():
     prepare = commands.add_parser("prepare", help="Extract timestamped video frames")
     prepare.add_argument("video", type=Path)
     prepare.add_argument("--job-dir", required=True, type=Path)
+    imported = commands.add_parser("import-analysis", help="Convert analysis JSON to a review CSV")
+    imported.add_argument("result", type=Path)
+    imported.add_argument("--frames", required=True, type=Path)
+    imported.add_argument("--csv", required=True, type=Path)
+    render = commands.add_parser("render", help="Render reviewed clips offline")
+    render.add_argument("video", type=Path)
+    render.add_argument("--csv", required=True, type=Path)
+    render.add_argument("--out", required=True, type=Path)
+    render.add_argument("--autoclip-python", required=True, type=Path)
+    render.add_argument("--work-dir", required=True, type=Path)
     args = parser.parse_args()
     try:
-        manifest = prepare_frames(args.video, args.job_dir)
+        if args.command == "prepare":
+            print(prepare_frames(args.video, args.job_dir))
+        elif args.command == "import-analysis":
+            count = import_analysis(args.result, args.frames, args.csv)
+            print(f"Wrote {count} clips to {args.csv}")
+        else:
+            for path in render_review(args.video, args.csv, args.out, autoclip_python=args.autoclip_python, work_dir=args.work_dir):
+                print(path)
     except (OSError, ValueError, RuntimeError) as exc:
-        print(f"prepare: {exc}", file=sys.stderr)
+        print(f"{args.command}: {exc}", file=sys.stderr)
         return 1
-    print(manifest)
     return 0
 
 
