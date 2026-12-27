@@ -4,6 +4,7 @@ import sys
 
 from autoclip.clips import import_analysis
 from autoclip.media import prepare_frames
+from autoclip.render import render_review
 
 
 def main():
@@ -16,13 +17,22 @@ def main():
     imported.add_argument("result", type=Path)
     imported.add_argument("--frames", required=True, type=Path)
     imported.add_argument("--csv", required=True, type=Path)
+    render = commands.add_parser("render", help="Render reviewed clips offline")
+    render.add_argument("video", type=Path)
+    render.add_argument("--csv", required=True, type=Path)
+    render.add_argument("--out", required=True, type=Path)
+    render.add_argument("--autoclip-python", required=True, type=Path)
+    render.add_argument("--work-dir", required=True, type=Path)
     args = parser.parse_args()
     try:
         if args.command == "prepare":
             print(prepare_frames(args.video, args.job_dir))
-        else:
+        elif args.command == "import-analysis":
             count = import_analysis(args.result, args.frames, args.csv)
             print(f"Wrote {count} clips to {args.csv}")
+        else:
+            for path in render_review(args.video, args.csv, args.out, autoclip_python=args.autoclip_python, work_dir=args.work_dir):
+                print(path)
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"{args.command}: {exc}", file=sys.stderr)
         return 1

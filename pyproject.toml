@@ -19,3 +19,4 @@ namespaces = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: real-media rendering tests"]

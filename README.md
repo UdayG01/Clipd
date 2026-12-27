@@ -1,6 +1,6 @@
 # Clipd
 
-Clipd is a local video clipping project for turning recordings into vertical shorts, starting with gameplay. The current `autoclip` CLI prepares timestamped video frames offline and leaves the original recording intact. It also converts manually produced highlight analysis into an editable review CSV. Vertical rendering is planned next.
+Clipd is a local video clipping project for turning recordings into vertical shorts, starting with gameplay. The `autoclip` CLI prepares timestamped frames, converts manually produced highlight analysis into a review CSV, and renders selected clips offline while leaving the original recording intact.
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) for setup and development, with FFmpeg and FFprobe on `PATH`. The wrapper supports Python 3.11 or newer and uses Python 3.13 for development.
 
@@ -12,26 +12,105 @@ Set-Location Clipd
 uv sync --locked
 ```
 
-Prepare a local recording:
+## Set up a folder for each game
+
+From the Clipd checkout, create a folder under `recordings/` and open its profile in a text editor:
 
 ```powershell
-uv run --locked autoclip prepare "C:\path to\sample.mp4" --job-dir ".\work\pilot"
+New-Item -ItemType Directory -Force -Path ".\recordings\Dragon Ball Sparking Zero"
+notepad ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"
 ```
 
-The command prints the path to `frames.json`. The manifest contains the recording duration and frame IDs, source times in seconds, and JPEG paths relative to the manifest. Frames are sampled every two seconds beginning at zero. Choose a new job folder for each recording; rerunning in the same folder can overwrite its frames and manifest.
+If Save As opens in Notepad, choose **All files** so the name stays `clipd-profile.toml`. Use `highlights` for the moments you want to find, `hook_style` for how the on-screen text should sound, and optional `hook_examples` for lines that capture your voice:
 
-Use `prompts/codex-highlights.md` with the ordered frames and manifest in a Codex session. Save its JSON response locally, then convert it:
-
-```powershell
-uv run --locked autoclip import-analysis .\work\pilot\analysis.json --frames .\work\pilot\frames.json --csv .\work\pilot\highlights.csv
+```toml
+game = "Dragon Ball: Sparking! ZERO"
+highlights = "Clean combos, close comebacks, and unexpected exchanges."
+hook_style = "Playful and short, written for fans of the game."
+hook_examples = [
+  "That last hit was personal.",
+  "I had no business winning that.",
+  "When your opponent makes it a show.",
+]
 ```
 
-Open the CSV in Excel to review the suggested source-time boundaries and copy. Set `include` to `no` to exclude a row; `burn_hook` defaults to `no`. Both flags accept yes or no, regardless of case. Clip IDs must be unique and use only letters, digits, underscores, and hyphens. Ranges must be 0.5–90 seconds, with a duration reason required above 60 seconds. The evidence time documents the model's selection and need not remain inside a user-trimmed range. An empty result produces a header-only CSV. Import validates all suggestions before writing, and rerunning it replaces the review CSV, so preserve any edits first.
+Two or three varied examples are enough. Try one for a big finish, one for a comeback, and one for an entertaining exchange. Ask Codex to write a fresh hook in that voice and ground it in the footage or your recording note.
 
-The project-root `recordings/`, `work/`, and `exports/` folders are ignored by Git for local media and generated files.
+Put your recordings beside that file. The examples below use `recordings/Dragon Ball Sparking Zero/match.mp4`. Repeat the setup once per game. Clipd ignores the checkout's `recordings/`, `work/`, and `exports/` folders in Git.
 
-Run the automated tests with:
+## Prepare and review a recording today
+
+Set the source path and a fresh job folder for this recording, then extract its frames:
 
 ```powershell
+$clipVideo = ".\recordings\Dragon Ball Sparking Zero\match.mp4"
+$clipJob = ".\work\dragon-ball-match"
+$clipCsv = Join-Path $clipJob "highlights.csv"
+uv run --locked autoclip prepare $clipVideo --job-dir $clipJob
+```
+
+The command prints the path to `frames.json`, which maps the JPEGs to their times in the original video. Frames are sampled every two seconds. Give Codex the ordered JPEGs and the manifest, paste in your profile text, and add a note if this session has a specific story, such as “Prioritize the moment I turn the fight around.”
+
+Ask Codex to suggest one highlight with a setup and payoff, using only frame IDs in the supplied manifest. Request a short, punchy hook grounded in the footage, optionally with one relevant emoji. Ask for JSON in the shape of the [example response](tests/fixtures/analysis.json), including a title, an on-screen hook, an upload description, and a reason. Save the answer as `analysis.json` in the job folder, then convert it:
+
+```powershell
+uv run --locked autoclip import-analysis "$clipJob\analysis.json" --frames "$clipJob\frames.json" --csv $clipCsv
+```
+
+Open `highlights.csv` in Excel. Edit the start and end times, hook, and upload description. Set `include` to `no` to skip a row, or set `burn_hook` to `yes` to add on-screen text. Both flags accept `yes` and `no` regardless of case. Keep the clip IDs unique and use letters, digits, underscores, or hyphens. Clip ranges must be 0.5–90 seconds, with a reason required above 60 seconds. The evidence time is a reference for reviewing the pick. An empty result produces a header-only CSV. Save any edits before rerunning the import, which replaces the CSV.
+
+## Render reviewed clips
+
+Set up the separately managed renderer once, using Python 3.13 and the pinned release:
+
+```powershell
+git clone --branch v1.8.3 --depth 1 https://github.com/zhouxiaoka/autoclip.git .deps/zhou-autoclip
+uv venv --python 3.13 .deps/zhou-autoclip/.venv
+uv pip install --python .deps/zhou-autoclip/.venv/Scripts/python.exe -r .deps/zhou-autoclip/requirements.txt
+```
+
+The tested upstream commit is `d29c1b008e3b0dfc75d514b98b1c07604428dc33`, with Python 3.13.9. Its optional OpenCV/YuNet framing runtime must remain absent so that gameplay is not speaker-tracked. The plain render uses upstream's `classic` blur layout. The selected source audio is restored after rendering to avoid upstream loudness normalization. Hooks are displayed in uppercase, with a condensed Impact font and optional color emoji on a compact light card above the gameplay. The renderer environment's Pillow package and the Windows Impact and Segoe UI Emoji fonts create the card; FFmpeg overlays it. The CSV and text sidecar retain your original wording and capitalization. No model calls are made during rendering.
+
+With the variables from the review example, render into a new output folder:
+
+```powershell
+$clipRendererPython = ".\.deps\zhou-autoclip\.venv\Scripts\python.exe"
+uv run --locked autoclip render $clipVideo --csv $clipCsv --out ".\exports\dragon-ball-match" --autoclip-python $clipRendererPython --work-dir "$clipJob\render"
+```
+
+Each selected row produces a vertical MP4 and a UTF-8 text file with the suggested copy. Existing exports are not overwritten. Review the MP4 and upload it manually.
+
+## Planned workflow with automatic profile loading
+
+The commands in this section describe planned analysis features. The manual workflow above works in the current version.
+
+To set up a new game, `profile init` will create the folder and an editable profile. Open the file, fill in your preferences, and put recordings beside it:
+
+```powershell
+uv run --locked autoclip profile init ".\recordings\Dragon Ball Sparking Zero" --game "Dragon Ball: Sparking! ZERO"
+notepad ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"
+```
+
+Use the `$clipVideo`, `$clipJob`, and `$clipCsv` variables from the manual example. Choose a fresh job folder and CSV path if you already reviewed the manual result. Analyze a short recording and optionally add a note for this run:
+
+```powershell
+uv run --locked autoclip analyze $clipVideo --job-dir $clipJob --csv $clipCsv --mode pilot --budget 1 --note "Prioritize the moment I turn the fight around."
+```
+
+Clipd will look beside the video for `clipd-profile.toml`. For recordings stored in a session subfolder or elsewhere, append `--profile ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"`. Leave out `--note` when the profile is enough. A note applies to that recording's analysis and stays separate from the saved profile.
+
+Review the resulting CSV as described above. Once the local renderer is set up, run the export with the original recording and the edited CSV:
+
+```powershell
+$clipRendererPython = ".\.deps\zhou-autoclip\.venv\Scripts\python.exe"
+uv run --locked autoclip render $clipVideo --csv $clipCsv --out ".\exports\dragon-ball-match" --autoclip-python $clipRendererPython --work-dir "$clipJob\render"
+```
+
+The export folder will contain a vertical MP4 and a text file with the suggested copy for each selected clip. Review the MP4 and upload it manually.
+
+## Run the tests
+
+```powershell
+$env:AUTOCLIP_RENDERER_PYTHON = (Resolve-Path ".\.deps\zhou-autoclip\.venv\Scripts\python.exe").Path
 uv run --locked pytest -q
 ```
