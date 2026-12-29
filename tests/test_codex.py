@@ -95,7 +95,8 @@ def test_pilot_sends_tested_editorial_guidance(pilot):
     assert run() == 0
     prompt = ' '.join(calls[0][1]['input'].split())
     assert 'short, punchy on-screen hook' in prompt
-    assert 'A relevant emoji can add personality, but is optional' in prompt
+    assert 'spark curiosity' in prompt
+    assert 'Use an emoji in the hook only if it strengthens the emotion or meaning' in prompt
     assert 'Aim for 20–45 seconds when the source allows it' in prompt
     assert 'Leave names, claims, and quotes out when you cannot verify them' in prompt
     assert 'Select an evidence ID between the start and end IDs' in prompt

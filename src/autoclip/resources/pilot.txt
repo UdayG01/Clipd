@@ -24,10 +24,16 @@ note asking for the relevant range to be sampled more densely.
 
 Give final picks a title (200 characters max), a short, punchy on-screen hook
 (120 characters max; aim for one or two readable lines), and upload description
-(2,000 max). A relevant emoji can add personality, but is optional; avoid adding
-one that misrepresents the moment. Keep the hook grounded in the footage. A score of 5 means a standout with a clear
-setup and payoff, 4 means worth posting, and 3 or lower means useful only as a
-candidate. Explain what happens in the evidence frame in one sentence.
+(2,000 max). A good hook should grab attention quickly, express the emotion or
+tension of the moment, and spark curiosity without giving away the payoff. Use
+natural player language and keep claims grounded in the footage.
+
+Use an emoji in the hook only if it strengthens the emotion or meaning. Leave
+it out if it adds nothing or misrepresents the moment.
+
+A score of 5 means a standout with a clear setup and payoff, 4 means worth
+posting, and 3 or lower means useful only as a candidate. Explain what happens
+in the evidence frame in one sentence.
 
 Return a JSON object with "clips" and "notes" arrays. Each clip must have
 start_frame_id, evidence_frame_id, end_frame_id, score, title, hook, description,
