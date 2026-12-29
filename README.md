@@ -1,6 +1,6 @@
 # Clipd
 
-Clipd is a local video clipping project for turning recordings into vertical shorts, starting with gameplay. The `autoclip` CLI analyzes short recordings with Codex or converts manual analysis into a review CSV, and renders selected clips offline while leaving the original recording intact.
+Clipd is a local video clipping project for turning recordings into vertical shorts, starting with gameplay. The `autoclip` CLI analyzes recordings with Codex or converts manual analysis into a review CSV, and renders selected clips offline while leaving the original recording intact.
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) for setup and development, with FFmpeg and FFprobe on `PATH`. The wrapper supports Python 3.11 or newer and uses Python 3.13 for development.
 
@@ -63,6 +63,29 @@ The optional `--note` applies only to that run and takes priority when it descri
 Analysis samples frames every two seconds and makes one Codex request for at most one highlight. The job folder contains `frames.json`, the sampled JPEGs, `analysis.json`, and `codex.log`. The CSV contains zero or one editable suggestion; a header-only CSV means no highlight was proposed. On failure the command reports the error and leaves an existing review CSV intact. A successful run replaces the specified CSV, so use a new path if you want to keep previous edits.
 
 The instructions and response schema ship with Clipd; you do not need to supply them. Open the CSV in Excel to review the suggested times and copy. Analysis does not render or upload a clip. The manual workflow remains available below.
+
+## Analyze a full recording with Codex
+
+Use the same setup and a separate job folder for each recording. For example:
+
+```powershell
+$clipVideo = ".\recordings\Dragon Ball Sparking Zero\match.mp4"
+$clipJob = ".\work\dragon-ball-full"
+$clipCsv = Join-Path $clipJob "highlights.csv"
+uv run --locked autoclip analyze $clipVideo --job-dir $clipJob --csv $clipCsv --mode full
+```
+
+Full mode samples the entire recording every five seconds in overlapping five-minute batches. It then samples up to eight promising windows every second to choose cuts and write hooks and upload copy. It ranks scores 4–5 and writes at most five suggestions; a header-only CSV means none qualified. Times in the CSV refer to the original recording. Review the CSV and edit it before rendering.
+
+The default budget is 24 Codex request attempts across both passes. Override either limit for one run, for example:
+
+```powershell
+uv run --locked autoclip analyze $clipVideo --job-dir $clipJob --csv $clipCsv --mode full --max-clips 3 --budget 16 --note "Look for close comebacks."
+```
+
+The adjacent game profile and optional `--profile` and `--note` work as in pilot mode. Highlight preferences and the note guide both passes; hook style and examples guide refinement. The job folder keeps labeled evidence, successful cached responses, and `coverage.json`. When Codex has an explicit top-level `model` in its `config.toml`, repeating the command with the same job folder resumes matching successful requests; attempts from earlier runs do not count against the new run's budget. If no model is explicitly configured, Clipd cannot identify the effective default reliably and does not reuse cached responses across runs. Configure a model in Codex before starting if you need resume. Changes to the recording, context, prompt, schema, or Codex configuration invalidate affected cached results. A successful run replaces the chosen CSV, so choose a new path to preserve edits.
+
+If a request fails or the budget is exhausted, the command reports covered and missing windows and writes available results to `highlights.partial.csv`, leaving any existing `highlights.csv` untouched. Inspect `coverage.json`, then rerun with the same paths and a suitable budget to resume. An incomplete run can have a header-only partial CSV. Analysis makes Codex requests only when you run the command; it does not render or upload clips.
 
 ## Prepare and review a recording manually
 

@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from autoclip.analysis import analyze_pilot
+from autoclip.analysis import analyze_full, analyze_pilot
 from autoclip.clips import import_analysis
 from autoclip.media import prepare_frames
 from autoclip.profiles import init_profile, load_context
@@ -28,8 +28,9 @@ def main():
     analyze.add_argument("video", type=Path)
     analyze.add_argument("--job-dir", required=True, type=Path)
     analyze.add_argument("--csv", required=True, type=Path)
-    analyze.add_argument("--mode", required=True, choices=["pilot"])
-    analyze.add_argument("--budget", required=True, type=int, choices=[1])
+    analyze.add_argument("--mode", required=True, choices=["pilot", "full"])
+    analyze.add_argument("--budget", type=int)
+    analyze.add_argument("--max-clips", type=int)
     analyze.add_argument("--profile", type=Path)
     analyze.add_argument("--note", default="")
     render = commands.add_parser("render", help="Render reviewed clips offline")
@@ -49,7 +50,14 @@ def main():
             print(f"Wrote {count} clips to {args.csv}")
         elif args.command == "analyze":
             context = load_context(args.video, profile_path=args.profile, note=args.note)
-            count = analyze_pilot(args.video, args.job_dir, args.csv, context=context)
+            if args.mode == "pilot":
+                if args.budget != 1 or args.max_clips is not None:
+                    raise ValueError("pilot mode requires --budget 1 and does not accept --max-clips")
+                count = analyze_pilot(args.video, args.job_dir, args.csv, context=context)
+            else:
+                count = analyze_full(args.video, args.job_dir, args.csv, context=context,
+                                     max_clips=5 if args.max_clips is None else args.max_clips,
+                                     budget=24 if args.budget is None else args.budget)
             print(f"Wrote {count} clips to {args.csv}")
         else:
             for path in render_review(args.video, args.csv, args.out, autoclip_python=args.autoclip_python, work_dir=args.work_dir):

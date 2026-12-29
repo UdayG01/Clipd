@@ -1,0 +1,4 @@
+Review the gameplay overview for promising moments worth refining as short clips.
+Game or session context:
+{game_context}
+Find clear setups and payoffs such as clutch plays, surprises, and funny failures. Review quiet sections too. Return zero candidates when nothing looks promising. Use only the labeled frame IDs. For each candidate provide start_frame_id, evidence_frame_id, end_frame_id, a score from 1 to 5, and a short description of the event. The evidence frame must lie between start and end. Return JSON with candidates and notes arrays; notes may be empty. These are rough windows, not final cuts.

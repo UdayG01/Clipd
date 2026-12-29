@@ -1,0 +1,4 @@
+[
+ {"clips":[{"start_frame_id":"F000008","evidence_frame_id":"F000020","end_frame_id":"F000032","score":4,"title":"First","hook":"First hook","description":"First upload","reason":"First moment","duration_reason":""}],"notes":[]},
+ {"clips":[{"start_frame_id":"F000038","evidence_frame_id":"F000050","end_frame_id":"F000062","score":5,"title":"Second","hook":"Second hook","description":"Second upload","reason":"Second moment","duration_reason":""}],"notes":[]}
+]
