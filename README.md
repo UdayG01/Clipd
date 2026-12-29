@@ -14,43 +14,55 @@ uv sync --locked
 
 ## Set up a folder for each game
 
-From the Clipd checkout, create a folder under `recordings/` and open its profile in a text editor:
+Create a game folder and an editable profile once, then open it in Notepad:
 
 ```powershell
-New-Item -ItemType Directory -Force -Path ".\recordings\Dragon Ball Sparking Zero"
+uv run --locked autoclip profile init ".\recordings\Dragon Ball Sparking Zero" --game "Dragon Ball: Sparking! ZERO"
 notepad ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"
 ```
 
-If Save As opens in Notepad, choose **All files** so the name stays `clipd-profile.toml`. Use `highlights` for the moments you want to find, `hook_style` for how the on-screen text should sound, and optional `hook_examples` for lines that capture your voice:
+Fill in `highlights` for moments you want to find and `hook_style` for the voice of the on-screen text. Optionally add two or three `hook_examples` as style guidance. Clipd asks Codex to write a fresh hook grounded in the footage or recording note. The profile template leaves these values empty until you edit them. Profile initialization does not overwrite an existing profile or recording.
+
+For example, the editable fields can look like this:
 
 ```toml
-game = "Dragon Ball: Sparking! ZERO"
-highlights = "Clean combos, close comebacks, and unexpected exchanges."
-hook_style = "Playful and short, written for fans of the game."
-hook_examples = [
-  "That last hit was personal.",
-  "I had no business winning that.",
-  "When your opponent makes it a show.",
-]
+highlights = "Clean combos and close comebacks."
+hook_style = "Playful and short."
+hook_examples = ["That last hit was personal.", "I had no business winning that."]
 ```
 
-Two or three varied examples are enough. Try one for a big finish, one for a comeback, and one for an entertaining exchange. Ask Codex to write a fresh hook in that voice and ground it in the footage or your recording note.
-
-Put your recordings beside that file. The examples below use `recordings/Dragon Ball Sparking Zero/match.mp4`. Repeat the setup once per game. Clipd ignores the checkout's `recordings/`, `work/`, and `exports/` folders in Git.
+Place recordings beside the profile. Clipd automatically reads the profile next to the video. For a recording in a different directory, pass `--profile` with the profile path. Without a profile, Clipd uses its normal analysis instructions. An invalid profile is reported before analysis starts.
 
 ## Analyze a short recording with Codex
 
-Install the Codex CLI, sign in with your ChatGPT account, and keep FFmpeg and FFprobe on `PATH`. Run this command from the checkout with a fresh job folder:
+Install the Codex CLI, sign in with your ChatGPT account, and keep FFmpeg and FFprobe on `PATH`. For the local sample video and its adjacent profile, run this with a fresh job folder:
 
 ```powershell
-uv run --locked autoclip analyze ".\sample_data\test_video.mp4" --job-dir ".\work\task-4-pilot\my-run" --csv ".\work\task-4-pilot\my-run\highlights.csv" --mode pilot --budget 1
+uv run --locked autoclip analyze ".\sample_data\test_video.mp4" --job-dir ".\work\sparking-zero-profile" --csv ".\work\sparking-zero-profile\highlights.csv" --mode pilot --budget 1 --note "Prioritize a clean combo with a satisfying finish."
 ```
 
-Replace the video and folder paths with your own. Pilot mode extracts frames every two seconds and makes one Codex request using your existing sign-in. It asks for at most one highlight. The job folder contains `frames.json`, the sampled JPEGs, `analysis.json`, and `codex.log`. The CSV contains zero or one editable suggestion; a header-only CSV means no highlight was proposed. On failure the command reports the error and leaves any existing review CSV intact. A successful run replaces the specified CSV, so use a new path if you want to keep previous edits.
+The sample video and its profile are local files and are not included in the repository. To use the render command below with this sample, set:
 
-The pilot instructions and response schema ship with Clipd; you do not need to supply a prompt or schema. The instructions ask for a short, punchy hook and allow a relevant emoji. The model chooses the final wording.
+```powershell
+$clipVideo = ".\sample_data\test_video.mp4"
+$clipJob = ".\work\sparking-zero-profile"
+$clipCsv = Join-Path $clipJob "highlights.csv"
+```
 
-Open the CSV in Excel to review the suggested times and copy. Analysis does not render or upload a clip. The automatic pilot does not yet read game profiles or recording notes. The manual workflow remains available below.
+For your own recording, set these paths and run analysis:
+
+```powershell
+$clipVideo = ".\recordings\Dragon Ball Sparking Zero\match.mp4"
+$clipJob = ".\work\dragon-ball-match"
+$clipCsv = Join-Path $clipJob "highlights.csv"
+uv run --locked autoclip analyze $clipVideo --job-dir $clipJob --csv $clipCsv --mode pilot --budget 1 --note "Prioritize the moment I turn the fight around."
+```
+
+The optional `--note` applies only to that run and takes priority when it describes what to look for. To use a profile stored elsewhere, add `--profile ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"`. Omit either option when it is not needed.
+
+Analysis samples frames every two seconds and makes one Codex request for at most one highlight. The job folder contains `frames.json`, the sampled JPEGs, `analysis.json`, and `codex.log`. The CSV contains zero or one editable suggestion; a header-only CSV means no highlight was proposed. On failure the command reports the error and leaves an existing review CSV intact. A successful run replaces the specified CSV, so use a new path if you want to keep previous edits.
+
+The instructions and response schema ship with Clipd; you do not need to supply them. Open the CSV in Excel to review the suggested times and copy. Analysis does not render or upload a clip. The manual workflow remains available below.
 
 ## Prepare and review a recording manually
 
@@ -93,34 +105,6 @@ uv run --locked autoclip render $clipVideo --csv $clipCsv --out ".\exports\drago
 ```
 
 Each selected row produces a vertical MP4 and a UTF-8 text file with the suggested copy. Existing exports are not overwritten. Review the MP4 and upload it manually.
-
-## Planned workflow with automatic profile loading
-
-The commands in this section describe planned analysis features. The automatic pilot and manual workflow above work in the current version; automatic profile loading is planned.
-
-To set up a new game, `profile init` will create the folder and an editable profile. Open the file, fill in your preferences, and put recordings beside it:
-
-```powershell
-uv run --locked autoclip profile init ".\recordings\Dragon Ball Sparking Zero" --game "Dragon Ball: Sparking! ZERO"
-notepad ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"
-```
-
-Use the `$clipVideo`, `$clipJob`, and `$clipCsv` variables from the manual example. Choose a fresh job folder and CSV path if you already reviewed the manual result. Analyze a short recording and optionally add a note for this run:
-
-```powershell
-uv run --locked autoclip analyze $clipVideo --job-dir $clipJob --csv $clipCsv --mode pilot --budget 1 --note "Prioritize the moment I turn the fight around."
-```
-
-Clipd will look beside the video for `clipd-profile.toml`. For recordings stored in a session subfolder or elsewhere, append `--profile ".\recordings\Dragon Ball Sparking Zero\clipd-profile.toml"`. Leave out `--note` when the profile is enough. A note applies to that recording's analysis and stays separate from the saved profile.
-
-Review the resulting CSV as described above. Once the local renderer is set up, run the export with the original recording and the edited CSV:
-
-```powershell
-$clipRendererPython = ".\.deps\zhou-autoclip\.venv\Scripts\python.exe"
-uv run --locked autoclip render $clipVideo --csv $clipCsv --out ".\exports\dragon-ball-match" --autoclip-python $clipRendererPython --work-dir "$clipJob\render"
-```
-
-The export folder will contain a vertical MP4 and a text file with the suggested copy for each selected clip. Review the MP4 and upload it manually.
 
 ## Run the tests
 

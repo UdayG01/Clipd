@@ -30,8 +30,8 @@ def pilot(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(args, state['returncode'], '', 'fake failure' if state['returncode'] else '')
 
     monkeypatch.setattr(subprocess, 'run', fake_run)
-    def run():
-        monkeypatch.setattr(sys, 'argv', ['autoclip', 'analyze', str(video), '--job-dir', str(job), '--csv', str(output), '--mode', 'pilot', '--budget', '1'])
+    def run(*extra):
+        monkeypatch.setattr(sys, 'argv', ['autoclip', 'analyze', str(video), '--job-dir', str(job), '--csv', str(output), '--mode', 'pilot', '--budget', '1', *extra])
         return main()
     return run, job, output, calls, state
 
@@ -114,3 +114,49 @@ def test_pilot_prompt_describes_its_response_without_a_schema(pilot):
         assert field in prompt
     assert 'notes may be empty' in prompt.lower()
     assert 'empty string for duration_reason' in prompt.lower()
+
+
+def test_pilot_sends_profile_and_note_in_prompt(pilot):
+    run, job, output, calls, state = pilot
+    profile = job.parent / 'clipd-profile.toml'
+    profile.write_text('game = "Sample game"\nhighlights = "Big comebacks"\nhook_style = "Playful"\nhook_examples = ["First sample", "Second sample"]\n', encoding='utf-8')
+    assert run('--note', 'Look for a finishing combo') == 0
+    prompt = calls[0][1]['input']
+    for value in ('Sample game', 'Big comebacks', 'Playful', 'First sample', 'Second sample', 'Look for a finishing combo'):
+        assert value in prompt
+    assert prompt.index('First sample') < prompt.index('Second sample')
+    assert 'fresh' in prompt.lower()
+    assert len(calls) == 1 and output.exists()
+
+
+@pytest.mark.parametrize('content', ['game = "Game"\nhook_examples = "example"', 'game = "Game"\nhook_examples = [42]', 'game = "Game"\nhook_examples = [" "]', 'game = ['])
+def test_bad_profile_names_the_file_and_stops_before_codex(pilot, capsys, content):
+    run, job, output, calls, state = pilot
+    profile = job.parent / 'bad.toml'
+    profile.write_text(content, encoding='utf-8')
+    assert run('--profile', str(profile)) != 0
+    assert str(profile) in capsys.readouterr().err
+    assert not calls and not job.exists() and not output.exists()
+
+
+def test_missing_explicit_profile_stops_before_codex(pilot, capsys):
+    run, job, output, calls, state = pilot
+    profile = job.parent / 'missing.toml'
+    assert run('--profile', str(profile)) != 0
+    assert str(profile) in capsys.readouterr().err
+    assert not calls and not job.exists()
+
+
+def test_pilot_uses_explicit_profile_and_note_does_not_persist(pilot):
+    run, job, output, calls, state = pilot
+    sibling = job.parent / 'clipd-profile.toml'
+    sibling.write_text('game = "Sibling game"', encoding='utf-8')
+    selected = job.parent / 'selected.toml'
+    selected.write_text('game = "Selected game"', encoding='utf-8')
+    original = selected.read_bytes()
+    assert run('--profile', str(selected), '--note', 'Only this time') == 0
+    assert run('--profile', str(selected)) == 0
+    first, second = (call[1]['input'] for call in calls)
+    assert 'Selected game' in first and 'Sibling game' not in first
+    assert 'Only this time' in first and 'Only this time' not in second
+    assert selected.read_bytes() == original

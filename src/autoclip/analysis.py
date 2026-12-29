@@ -8,13 +8,15 @@ import tempfile
 from autoclip.clips import import_analysis
 from autoclip.codex import run_codex
 from autoclip.media import prepare_frames
+from autoclip.profiles import AnalysisContext
 
 
-def analyze_pilot(video: Path, job_dir: Path, csv_path: Path) -> int:
+def analyze_pilot(video: Path, job_dir: Path, csv_path: Path, *, context: AnalysisContext) -> int:
     manifest_path = prepare_frames(video, job_dir)
     manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     resources = Path(__file__).parent / 'resources'
     prompt = (resources / 'pilot.txt').read_text(encoding='utf-8')
+    prompt = prompt.replace('{game_context}', context.prompt_text(include_hook_guidance=True))
     prompt += '\n\nFrames in source-time order:\n' + '\n'.join(
         f"{frame['id']}: {frame['time_seconds']} seconds" for frame in manifest['frames'])
     images = [job_dir / frame['path'] for frame in manifest['frames']]

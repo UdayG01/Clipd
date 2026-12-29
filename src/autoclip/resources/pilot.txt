@@ -1,6 +1,7 @@
 You are reviewing my action-adventure RPG or co-op gameplay for Shorts and Reels.
 
-Game or session context: No additional game or session context was provided.
+Game or session context:
+{game_context}
 Maximum results for this request: at most one
 Frame manifest: See the ordered frame list below.
 
