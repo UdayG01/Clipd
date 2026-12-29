@@ -99,3 +99,17 @@ def test_pilot_sends_tested_editorial_guidance(pilot):
     assert 'Aim for 20–45 seconds when the source allows it' in prompt
     assert 'Leave names, claims, and quotes out when you cannot verify them' in prompt
     assert 'Select an evidence ID between the start and end IDs' in prompt
+
+
+def test_pilot_prompt_describes_its_response_without_a_schema(pilot):
+    run, job, output, calls, state = pilot
+    assert run() == 0
+    prompt = ' '.join(calls[0][1]['input'].split())
+    assert 'supplied schema' not in prompt.lower()
+    assert 'overview mode' not in prompt.lower()
+    assert '"clips"' in prompt and '"notes"' in prompt
+    for field in ('start_frame_id', 'evidence_frame_id', 'end_frame_id', 'score',
+                  'title', 'hook', 'description', 'reason', 'duration_reason'):
+        assert field in prompt
+    assert 'notes may be empty' in prompt.lower()
+    assert 'empty string for duration_reason' in prompt.lower()
