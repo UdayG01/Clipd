@@ -48,6 +48,8 @@ uv run --locked autoclip analyze ".\sample_data\test_video.mp4" --job-dir ".\wor
 
 Replace the video and folder paths with your own. Pilot mode extracts frames every two seconds and makes one Codex request using your existing sign-in. It asks for at most one highlight. The job folder contains `frames.json`, the sampled JPEGs, `analysis.json`, and `codex.log`. The CSV contains zero or one editable suggestion; a header-only CSV means no highlight was proposed. On failure the command reports the error and leaves any existing review CSV intact. A successful run replaces the specified CSV, so use a new path if you want to keep previous edits.
 
+The pilot instructions and response schema ship with Clipd; you do not need to supply a prompt or schema. The instructions ask for a short, punchy hook and allow a relevant emoji. The model chooses the final wording.
+
 Open the CSV in Excel to review the suggested times and copy. Analysis does not render or upload a clip. The automatic pilot does not yet read game profiles or recording notes. The manual workflow remains available below.
 
 ## Prepare and review a recording manually
