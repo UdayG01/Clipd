@@ -20,3 +20,5 @@ namespaces = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["integration: real-media rendering tests"]
+[tool.setuptools.package-data]
+autoclip = ["resources/*.txt", "resources/*.json"]

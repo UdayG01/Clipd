@@ -1,6 +1,6 @@
 # Clipd
 
-Clipd is a local video clipping project for turning recordings into vertical shorts, starting with gameplay. The `autoclip` CLI prepares timestamped frames, converts manually produced highlight analysis into a review CSV, and renders selected clips offline while leaving the original recording intact.
+Clipd is a local video clipping project for turning recordings into vertical shorts, starting with gameplay. The `autoclip` CLI analyzes short recordings with Codex or converts manual analysis into a review CSV, and renders selected clips offline while leaving the original recording intact.
 
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/) for setup and development, with FFmpeg and FFprobe on `PATH`. The wrapper supports Python 3.11 or newer and uses Python 3.13 for development.
 
@@ -38,7 +38,19 @@ Two or three varied examples are enough. Try one for a big finish, one for a com
 
 Put your recordings beside that file. The examples below use `recordings/Dragon Ball Sparking Zero/match.mp4`. Repeat the setup once per game. Clipd ignores the checkout's `recordings/`, `work/`, and `exports/` folders in Git.
 
-## Prepare and review a recording today
+## Analyze a short recording with Codex
+
+Install the Codex CLI, sign in with your ChatGPT account, and keep FFmpeg and FFprobe on `PATH`. Run this command from the checkout with a fresh job folder:
+
+```powershell
+uv run --locked autoclip analyze ".\sample_data\test_video.mp4" --job-dir ".\work\task-4-pilot\my-run" --csv ".\work\task-4-pilot\my-run\highlights.csv" --mode pilot --budget 1
+```
+
+Replace the video and folder paths with your own. Pilot mode extracts frames every two seconds and makes one Codex request using your existing sign-in. It asks for at most one highlight. The job folder contains `frames.json`, the sampled JPEGs, `analysis.json`, and `codex.log`. The CSV contains zero or one editable suggestion; a header-only CSV means no highlight was proposed. On failure the command reports the error and leaves any existing review CSV intact. A successful run replaces the specified CSV, so use a new path if you want to keep previous edits.
+
+Open the CSV in Excel to review the suggested times and copy. Analysis does not render or upload a clip. The automatic pilot does not yet read game profiles or recording notes. The manual workflow remains available below.
+
+## Prepare and review a recording manually
 
 Set the source path and a fresh job folder for this recording, then extract its frames:
 
@@ -82,7 +94,7 @@ Each selected row produces a vertical MP4 and a UTF-8 text file with the suggest
 
 ## Planned workflow with automatic profile loading
 
-The commands in this section describe planned analysis features. The manual workflow above works in the current version.
+The commands in this section describe planned analysis features. The automatic pilot and manual workflow above work in the current version; automatic profile loading is planned.
 
 To set up a new game, `profile init` will create the folder and an editable profile. Open the file, fill in your preferences, and put recordings beside it:
 
