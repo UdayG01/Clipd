@@ -88,3 +88,14 @@ def test_pilot_rejects_more_than_one_highlight(pilot):
     state['response'] = json.dumps(response)
     assert run() != 0
     assert not output.exists()
+
+
+def test_pilot_sends_tested_editorial_guidance(pilot):
+    run, job, output, calls, state = pilot
+    assert run() == 0
+    prompt = ' '.join(calls[0][1]['input'].split())
+    assert 'short, punchy on-screen hook' in prompt
+    assert 'A relevant emoji can add personality, but is optional' in prompt
+    assert 'Aim for 20–45 seconds when the source allows it' in prompt
+    assert 'Leave names, claims, and quotes out when you cannot verify them' in prompt
+    assert 'Select an evidence ID between the start and end IDs' in prompt
